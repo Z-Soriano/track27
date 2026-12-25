@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared progress · Track27</title>
+<link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/share.js"></script>
+</head>
+<body>
+<header><div class="wrap head"><span class="brand"><img src="/mark.svg" alt="">Track27</span><span class="demo">Read only</span></div></header>
+<main class="wrap viewer">
+<h1>Weekly progress</h1>
+<form id="unlock" method="post">
+<p>Enter the access code sent separately by the person sharing their goals.</p>
+<label>Access code<input type="password" required autocomplete="off" maxlength="64"></label>
+<button class="primary wide">View progress</button>
+</form>
+<p role="alert" class="error"></p>
+<section aria-live="polite"></section>
+<button id="refresh" class="outline wide" hidden>Refresh progress</button>
+</main>
+</body>
+</html>

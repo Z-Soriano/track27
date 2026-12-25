@@ -20,6 +20,24 @@ nav a[aria-current]:after{content:"";position:absolute;height:3px;bottom:-1px;le
 .tools{gap:20px}
 .demo{padding:6px 11px;border-radius:20px;font-size:12px;color:#805034;background:#fff3e8;border:1px solid #f4ddc6}
 .sync{color:var(--muted)}
+.share{min-height:36px;gap:6px}
+.share-row{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:16px;overflow-wrap:anywhere}
+.share-row label{flex:1}
+.share-row button{flex:none;align-self:flex-end;min-height:40px;padding:0 10px;border-radius:9px}
+.viewer{max-width:560px;padding-top:36px;overflow-wrap:anywhere}
+.viewer [hidden]{display:none}
+.viewer p{color:#555d67;line-height:1.5;margin:8px 0}
+.viewer form,.viewer article{background:white;border-radius:16px;padding:20px;border:1px solid var(--line);margin-top:16px}
+.viewer progress{width:100%;accent-color:#da4b10}
+@media(max-width:900px){
+ .tools .share span{display:none}
+ .tools .share{width:32px}
+}
+@media(max-width:380px){
+ .head .tools{gap:5px}
+ .tools .profile svg{display:none}
+ .tools .demo{padding:6px}
+}
 .profile{gap:8px}
 .profile span{display:grid;place-items:center;width:36px;height:36px;background:#f9decc;color:#773e21;font-size:15px;font-weight:650;border-radius:50%}
 main{padding-bottom:60px}

@@ -2,6 +2,7 @@ import {createServer} from 'node:http'
 import {readFileSync,mkdirSync} from 'node:fs'
 import {randomUUID,timingSafeEqual} from 'node:crypto'
 import {Store} from './store.js'
+import {Sharing} from './sharing.js'
 import {workouts,contributions,stravaToken} from './integrations.js'
 import {dateKey,monday} from './public/core.js'
 
@@ -12,6 +13,7 @@ if(origin && (!env.TRACK_PASSWORD || env.TRACK_PASSWORD.length<16 || !origin.sta
 }
 mkdirSync('data',{recursive:true})
 const store=new Store(env.TRACK_DB||'data/track.sqlite')
+const sharing=new Sharing(store)
 const s=store.data
 let oauth, busy=false
 
@@ -32,19 +34,20 @@ async function sync(week,type,connect) {
   store.replaceSource(week,goal,rows)
 }
 
-async function body(req) {
+async function body(req,limit=3600000) {
   if(req.headers['content-type']!=='application/json') throw Error('Expected JSON.')
   let raw=''
   req.setEncoding('utf8')
   for await(const chunk of req) {
     raw+=chunk
-    if(raw.length>3600000) throw Error('File too large.')
+    if(raw.length>limit) throw Error('File too large.')
   }
   return JSON.parse(raw)
 }
 
 const files={'/':'index.html','/app.js':'app.js','/icons.js':'icons.js','/core.js':'core.js','/trends.js':'trends.js','/style.css':'style.css','/landscape.js':'landscape.js','/mark.svg':'mark.svg'}
 const mime={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp',svg:'image/svg+xml'}
+const viewerFiles={'/share':'share.html','/share.js':'share.js','/style.css':'style.css','/mark.svg':'mark.svg'}
 createServer(async(req,res)=>{
   const host=req.headers.host
   const allowed=origin ? host===new URL(origin).host : ['localhost:'+port,'127.0.0.1:'+port].includes(host)
@@ -56,18 +59,26 @@ createServer(async(req,res)=>{
   res.setHeader('Referrer-Policy','no-referrer')
   res.setHeader('Content-Security-Policy',"default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
   if(!allowed || (req.method!=='GET' && req.headers.origin!==base)) return reply(403,{error:'Invalid origin.'})
-  if(env.TRACK_PASSWORD) {
-    const expected=Buffer.from('Basic '+Buffer.from('track27:'+env.TRACK_PASSWORD).toString('base64'))
-    const auth=Buffer.from(req.headers.authorization||'')
-    if(auth.length!==expected.length || !timingSafeEqual(auth,expected)) {
-      res.writeHead(401,{'WWW-Authenticate':'Basic realm="Track27"'})
-      return res.end('Sign in to Track27.')
-    }
-  }
   try {
     const {pathname:path,searchParams:q}=new URL(req.url,base)
-    if(req.method==='GET' && Object.hasOwn(files,path)) {
-      const file=files[path]
+    if(req.method==='POST' && path==='/api/shared') {
+      try {
+        const result=sharing.read(await body(req,1024))
+        if(result) return reply(200,result)
+      } catch {}
+      return reply(403,{error:'Check the link and code, or ask for a new invitation.'})
+    }
+    const viewerAsset=req.method==='GET' && Object.hasOwn(viewerFiles,path)
+    if(!viewerAsset && env.TRACK_PASSWORD) {
+      const expected=Buffer.from('Basic '+Buffer.from('track27:'+env.TRACK_PASSWORD).toString('base64'))
+      const auth=Buffer.from(req.headers.authorization||'')
+      if(auth.length!==expected.length || !timingSafeEqual(auth,expected)) {
+        res.writeHead(401,{'WWW-Authenticate':'Basic realm="Track27"'})
+        return res.end('Sign in to Track27.')
+      }
+    }
+    if(viewerAsset || (req.method==='GET' && Object.hasOwn(files,path))) {
+      const file=viewerAsset?viewerFiles[path]:files[path]
       res.setHeader('Content-Type',mime[file.split('.').pop()]+'; charset=utf-8')
       return res.end(readFileSync(new URL('./public/'+file,import.meta.url)))
     }
@@ -90,6 +101,15 @@ createServer(async(req,res)=>{
     }
     if(req.method!=='POST' || !path.startsWith('/api/')) return reply(404,{error:'Not found.'})
     const b=await body(req)
+    if(path==='/api/shares') return reply(200,{links:sharing.list(),local:!origin})
+    if(path==='/api/shares/create') {
+      const {token,code}=sharing.create(b.name)
+      return reply(200,{link:base+'/share#'+token,code,local:!origin})
+    }
+    if(path==='/api/shares/revoke') {
+      sharing.revoke(b.id)
+      return reply(200,{links:sharing.list(),local:!origin})
+    }
     if(busy) throw Error('A sync is in progress. Try again shortly.')
     const action=path.slice(5)
     if(action==='authorize') {
@@ -106,4 +126,6 @@ createServer(async(req,res)=>{
     } else store.change(action,b)
     reply(200,store.view(b.week))
   } catch(e) {reply(400,{error:e.code?'Request failed. Check your settings.':e.message})}
-}).listen(port,'127.0.0.1',()=>console.log('Track27 running at '+(origin||'http://localhost:'+port)))
+}).listen(port,'127.0.0.1',function(){
+  console.log('Track27 running at '+(origin||'http://localhost:'+port)+' (port '+this.address().port+')')
+})
