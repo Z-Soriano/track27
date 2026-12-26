@@ -74,9 +74,34 @@ function dashboard(){
     <div class="section goals-heading"><h2>Weekly goals</h2>
       ${current && results.length ? btn('targets',i('pencil',16)+'Edit targets','edit-targets'):''}</div>
     <div class="cards">${results.map(card).join('') || '<div class="empty">No goals for this week.</div>'}</div>
+    ${penaltySummary()}
     <section class="list trends" aria-label="Progress over time"></section>
     <div class="section"><h2>Recent activity</h2><a href="#activity">View all ${i('arrow',17)}</a></div>
     ${list(state.entries.slice(0,5))}`
+}
+const usd=cents=>(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'})
+function penaltySummary(){
+  const {rateCents,totalCents}=state.penalties
+  const status=rateCents?usd(rateCents)+' per missed goal this week':'Off · Set a rate per missed goal'
+  return btn('penalty',`<span>All-time penalties<small>${status}</small></span>
+    <strong>${usd(totalCents)}</strong>${i('right',18)}`,'list penalty-summary')
+}
+function penaltyDialog(){
+  const {rateCents,totalCents,weeks}=state.penalties
+  const history=weeks.map(({week,cents,missed})=>`<details class="penalty-week">
+    <summary>Week of ${fmt(week,{dateStyle:'medium'})} · ${usd(cents*missed.length)}</summary>
+    ${missed.map(g=>`<p>${esc(g.name)} · ${num(g.value)} / ${num(g.target)} ${esc(g.unit)} · ${usd(cents)}</p>`).join('')}
+    </details>`).join('')
+  const settings=state.demo?`<p>Start tracking to clear the sample activities and set a penalty. Your goals stay in place.</p>
+      ${btn('track-penalty','Start tracking','primary wide')}`
+    :current?`<form id="penalty">
+      ${input('rate','USD per missed goal',(rateCents/100).toFixed(2),'type="number" inputmode="decimal" min="0" max="1000000" step="0.01"')}
+      <p>Changes apply from this week forward. Set $0 to turn penalties off.</p>
+      ${submit('Save rate')}</form>`
+    :btn('edit-penalty','Go to this week to edit rate','outline wide')
+  dialog('Weekly penalties',`<p>Each Monday, the total increases for every goal missed the previous week. Updated proof can change past totals. No money is transferred.</p>
+    ${settings}<h3 class="sub">All-time total · ${usd(totalCents)}</h3>
+    ${history||'<p>No penalties from completed weeks.</p>'}`)
 }
 function card(g) {
   const done=g.ratio===1
@@ -245,6 +270,9 @@ async function act(action,id) {
     case 'new':return edit(null,id||'custom')
     case 'edit':return edit(g)
     case 'targets':return editTargets()
+    case 'penalty':return penaltyDialog()
+    case 'track-penalty':await load(undefined,'clear-demo');return penaltyDialog()
+    case 'edit-penalty':await load();return penaltyDialog()
     case 'increase':case 'decrease':{
       const field=document.getElementById('quota-'+id)
       const value=Number.isFinite(field.valueAsNumber)?field.valueAsNumber:g.target
@@ -293,6 +321,12 @@ modal.addEventListener('submit',async e=>{
   const data=Object.fromEntries(new FormData(f))
   try{
     if(f.id==='date'){filter='';await load(monday(data.day));return}
+    if(f.id==='penalty'){
+      const rate=Number(data.rate),cents=Math.round(rate*100)
+      if(cents/100!==rate)throw Error('Enter up to two decimal places.')
+      await save('penalty',{cents},cents?'Penalty rate saved':'Penalties turned off')
+      return
+    }
       if(f.id==='targets'){
         const targets={}
         for(const g of state.goals){

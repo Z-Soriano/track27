@@ -1,4 +1,5 @@
 import {DatabaseSync} from 'node:sqlite'
+import {penalties} from './penalties.js'
 import {randomUUID,createHash} from 'node:crypto'
 import {types,goalsAt,dateKey,shift,monday,examples,weeklyHistory} from './public/core.js'
 
@@ -46,6 +47,7 @@ export class Store {
     const records=demo ? examples(monday(today),today) : entries
     return {week,today,now:Date.now(),zone:Intl.DateTimeFormat().resolvedOptions().timeZone,
       history:weeklyHistory(week,this.data.goals,records),
+      penalties:penalties(this.data,monday(today)),
       goals,timer,demo,github:!!(github&&process.env.GITHUB_TOKEN),exercise:!!strava,lastSync,
       githubReady:!!process.env.GITHUB_TOKEN,exerciseReady:!!(process.env.STRAVA_CLIENT_ID && process.env.STRAVA_CLIENT_SECRET),
       entries:records.filter(e=>monday(e.day)===week && goals.some(g=>g.id===e.goal))}
@@ -67,6 +69,14 @@ export class Store {
     const add=e=>{s.entries.push({id:randomUUID(),...e});s.demo=false}
     switch(action) {
       case 'clear-demo': s.demo=false; break
+      case 'penalty': {
+        check(!s.demo,'Start tracking before setting a penalty.')
+        check(b.week===week,'Refresh your dashboard to change this week’s penalty.')
+        const {cents}=b
+        check(Number.isInteger(cents) && cents>=0 && cents<=100000000,'Enter $0 to $1,000,000 with up to two decimal places.')
+        s.penaltyRates=(s.penaltyRates||[]).filter(rate=>rate.week!==week).concat({week,cents})
+        break
+      }
       case 'targets': {
         check(b.week===week,'The week changed. Refresh your dashboard before editing targets.')
         check(b.targets && typeof b.targets==='object' && !Array.isArray(b.targets))

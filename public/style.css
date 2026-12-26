@@ -77,7 +77,14 @@ article:hover{border-color:#d4d6d8;box-shadow:0 4px 12px #191b220a}
 .section.goals-heading{margin:22px 0 12px;min-height:40px}
 .edit-targets{min-height:40px;gap:7px}
 .section a{font-weight:550;gap:6px}
-.cards:has(+.trends){margin-bottom:22px}
+.cards:has(+.penalty-summary),.penalty-summary{margin-bottom:22px}
+.penalty-summary{width:100%;text-align:left;padding:16px 24px;font-size:16px;overflow-wrap:anywhere}
+.penalty-summary span{margin-right:auto}
+.penalty-summary small{display:block;color:var(--muted);font-weight:450;margin-top:4px}
+.penalty-summary strong{font-size:21px;font-variant-numeric:tabular-nums}
+.penalty-week{border-top:1px solid var(--line);padding:12px 0;font-size:14px}
+.penalty-week summary{cursor:pointer;font-weight:600}
+#penalty{margin-top:20px;gap:9px}
 .trends{padding:24px 26px;margin-bottom:34px}
 .trend-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .trend-heading select{width:auto;flex:none;font-size:14px;font-weight:525;padding:7px 10px;cursor:pointer}
@@ -116,7 +123,9 @@ article:hover{border-color:#d4d6d8;box-shadow:0 4px 12px #191b220a}
  .gridline span{right:calc(100% + 8px)}
  .trend-legend{grid-template-columns:repeat(2,minmax(0,1fr))}
  .trend-legend strong{font-size:12px}
- .cards:has(+.trends){margin-bottom:14px}
+ .cards:has(+.penalty-summary),.penalty-summary{margin-bottom:14px}
+ .penalty-summary{padding:14px;font-size:14px}
+ .penalty-summary strong{font-size:17px}
 }
 .row{width:100%;text-align:left;display:grid;grid-template-columns:42px minmax(0,1.45fr) 1fr 1fr 105px 18px;gap:15px;padding:16px 23px;justify-content:initial}
 .row+.row,.connection+.connection{border-top:1px solid #eceef0}
