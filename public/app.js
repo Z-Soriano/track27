@@ -229,36 +229,30 @@ async function sync(type,auto=false) {
   if(errors.length || !auto)toast(errors.join(' ')||'Activity synced')
 }
 const localWarning='<p><strong>Local preview only.</strong> This link works on this computer. Set PUBLIC_ORIGIN and TRACK_PASSWORD with an HTTPS proxy before sharing remotely.</p>'
-function shareDialog({links,local}) {
+function shareDialog({link,local}) {
   dialog('Share progress',`
-    <p>Anyone with both the link and code can see all current-week goal names, targets and totals, including new goals each week. Access is read-only until revoked.</p>
+    <p>Anyone with this link can view your progress. You can turn off access anytime.</p>
     ${local?localWarning:''}
-    <form id="invite">${input('name','Recipient label','','maxlength="50" placeholder="e.g. Alex"')}
-    ${submit('Create link')}</form>
-    ${links.length?'<h3 class="sub">Active links</h3>':''}
-    ${links.map(link=>'<div class="share-row"><span>'+esc(link.name)+'</span>'+btn('revoke','Revoke','',link.id,'Revoke access for '+link.name)+'</div>').join('')}`)
-}
-function invitation(name,{link,code,local}) {
-  dialog('Invite '+name,`
-    ${local?localWarning:''}
-    <p>Copy both now. Send the code separately. You can’t retrieve these details after closing.</p>
-    ${[['link','View link',link],['code','Access code',code]].map(([id,label,value])=>
-      '<div class="share-row"><label>'+label+'<input readonly id="share-'+id+'" value="'+esc(value)+'"></label>'+btn('copy','Copy '+id,'outline',id)+'</div>').join('')}
-    <p role="status" id="copied"></p>${btn('share','Manage links','wide')}`)
+    <div class="share-row"><label>Read-only link<input readonly id="share-link" value="${esc(link)}"></label>
+    ${btn('copy','Copy link','primary')}</div>
+    <p role="status" id="copied"></p>${btn('revoke','Turn off sharing','wide danger')}`)
 }
 async function act(action,id) {
   const {week,today,goals}=state
   const g=summary.results.find(g=>g.id===id)
   switch(action) {
     case 'close':return modal.close()
-    case 'share':return shareDialog(await api('shares'))
-    case 'revoke':return shareDialog(await api('shares/revoke',{id}))
+    case 'share':return shareDialog(await api('shares/create',{}))
+    case 'revoke':
+      await api('shares/revoke',{})
+      modal.close()
+      return toast('Sharing turned off')
     case 'copy':{
-      const field=$('#share-'+id)
+      const field=$('#share-link')
       field.select()
       try {
         await navigator.clipboard.writeText(field.value)
-        $('#copied').textContent=id==='link'?'Link copied':'Code copied'
+        $('#copied').textContent='Link copied'
       } catch {$('#copied').textContent='Use your device’s Copy command for the selected text.'}
       return
     }
@@ -315,7 +309,7 @@ document.addEventListener('click',async e=>{
   finally {b.disabled=false}
 })
 modal.addEventListener('close',()=>{
-  if(!modal.open && modal.querySelector('#share-code'))modal.replaceChildren()
+  if(!modal.open && modal.querySelector('#share-link'))modal.replaceChildren()
 })
 modal.addEventListener('change',e=>{if(e.target.name==='type')edit(null,e.target.value)})
 modal.addEventListener('submit',async e=>{
@@ -326,7 +320,6 @@ modal.addEventListener('submit',async e=>{
   const data=Object.fromEntries(new FormData(f))
   try{
     if(f.id==='date'){filter='';await load(monday(data.day));return}
-    if(f.id==='invite')return invitation(data.name.trim(),await api('shares/create',data))
       if(f.id==='targets'){
         const targets={}
         for(const g of state.goals){

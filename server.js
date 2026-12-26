@@ -47,7 +47,7 @@ async function body(req,limit=3600000) {
 
 const files={'/':'index.html','/app.js':'app.js','/icons.js':'icons.js','/core.js':'core.js','/trends.js':'trends.js','/style.css':'style.css','/landscape.js':'landscape.js','/mark.svg':'mark.svg'}
 const mime={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp',svg:'image/svg+xml'}
-const viewerFiles={'/share':'share.html','/share.js':'share.js','/style.css':'style.css','/mark.svg':'mark.svg'}
+const viewerFiles={'/share':'share.html','/share.js':'share.js','/trends.js':'trends.js','/core.js':'core.js','/style.css':'style.css','/mark.svg':'mark.svg'}
 createServer(async(req,res)=>{
   const host=req.headers.host
   const allowed=origin ? host===new URL(origin).host : ['localhost:'+port,'127.0.0.1:'+port].includes(host)
@@ -66,7 +66,7 @@ createServer(async(req,res)=>{
         const result=sharing.read(await body(req,1024))
         if(result) return reply(200,result)
       } catch {}
-      return reply(403,{error:'Check the link and code, or ask for a new invitation.'})
+      return reply(403,{error:'This share link is unavailable. Ask for a new link.'})
     }
     const viewerAsset=req.method==='GET' && Object.hasOwn(viewerFiles,path)
     if(!viewerAsset && env.TRACK_PASSWORD) {
@@ -101,14 +101,12 @@ createServer(async(req,res)=>{
     }
     if(req.method!=='POST' || !path.startsWith('/api/')) return reply(404,{error:'Not found.'})
     const b=await body(req)
-    if(path==='/api/shares') return reply(200,{links:sharing.list(),local:!origin})
     if(path==='/api/shares/create') {
-      const {token,code}=sharing.create(b.name)
-      return reply(200,{link:base+'/share#'+token,code,local:!origin})
+      return reply(200,{link:base+'/share#'+sharing.create(),local:!origin})
     }
     if(path==='/api/shares/revoke') {
-      sharing.revoke(b.id)
-      return reply(200,{links:sharing.list(),local:!origin})
+      sharing.revoke()
+      return reply(200,{ok:true})
     }
     if(busy) throw Error('A sync is in progress. Try again shortly.')
     const action=path.slice(5)

@@ -11,15 +11,15 @@
 <body>
 <header><div class="wrap head"><span class="brand"><img src="/mark.svg" alt="">Track27</span><span class="demo">Read only</span></div></header>
 <main class="wrap viewer">
-<h1>Weekly progress</h1>
-<form id="unlock" method="post">
-<p>Enter the access code sent separately by the person sharing their goals.</p>
-<label>Access code<input type="password" required autocomplete="off" maxlength="64"></label>
-<button class="primary wide">View progress</button>
-</form>
-<p role="alert" class="error"></p>
-<section aria-live="polite"></section>
-<button id="refresh" class="outline wide" hidden>Refresh progress</button>
+<div class="section"><h1>Shared progress</h1><button id="refresh" class="outline">Refresh</button></div>
+<p id="viewer-status" role="status">Loading progress…</p>
+<div id="viewer-progress" hidden>
+  <div class="viewer-periods">
+    <section aria-labelledby="today-title"><h2 id="today-title">Today</h2><p id="today-date"></p><div id="today-goals"></div></section>
+    <section aria-labelledby="week-title"><h2 id="week-title">This week</h2><p id="week-summary"></p><div id="weekly-goals"></div></section>
+  </div>
+  <section class="list trends" aria-label="Progress over time"></section>
+</div>
 </main>
 </body>
 </html>

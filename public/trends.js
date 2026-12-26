@@ -33,7 +33,7 @@ export function mountTrends(root,state) {
   const weeks = state.history
   const hasHistory = weeks.slice(0,-1).some(p=>Object.keys(p.values).length)
   const range = chosenRange ?? (hasHistory ? 8 : 0)
-  const points = range ? weeks.slice(-range) : dailyHistory(state)
+  const points = range ? weeks.slice(-range) : (state.daily ?? dailyHistory(state))
   const last = points.length-1
   const {lines,step} = chartSeries(points)
   const xLabels = points.map(({day},index)=>{

@@ -24,11 +24,17 @@ nav a[aria-current]:after{content:"";position:absolute;height:3px;bottom:-1px;le
 .share-row{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:16px;overflow-wrap:anywhere}
 .share-row label{flex:1}
 .share-row button{flex:none;align-self:flex-end;min-height:40px;padding:0 10px;border-radius:9px}
-.viewer{max-width:560px;padding-top:36px;overflow-wrap:anywhere}
+.viewer{padding-top:36px;overflow-wrap:anywhere}
 .viewer [hidden]{display:none}
 .viewer p{color:#555d67;line-height:1.5;margin:8px 0}
-.viewer form,.viewer article{background:white;border-radius:16px;padding:20px;border:1px solid var(--line);margin-top:16px}
-.viewer progress{width:100%;accent-color:#da4b10}
+.viewer-periods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:22px 0}
+.viewer article{padding:14px 18px;margin-top:10px}
+.viewer article p{margin:4px 0}
+.viewer progress{width:100%;accent-color:var(--accent)}
+@media(max-width:620px){
+ .viewer{padding-top:24px}
+ .viewer-periods{grid-template-columns:1fr}
+}
 @media(max-width:900px){
  .tools .share span{display:none}
  .tools .share{width:32px}

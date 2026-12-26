@@ -20,6 +20,12 @@ The dashboard compares exercise, study, GitHub and steps in their goal colors. D
 
 Each point uses the target that applied that week. The chart can go above 100%. Gaps indicate weeks when a goal was inactive. Zero means no activity has been recorded for an active goal. Sync missing records before comparing weeks.
 
+## Share progress
+
+Select **Share** and **Copy link** to share a read-only dashboard with today’s totals, this week’s goals and the progress chart. Anyone with the link can open it. **Turn off sharing** disables the existing link. Opening **Share** again creates a new one.
+
+Local links work on this computer. To share with someone on another device, use a reachable HTTPS address with `PUBLIC_ORIGIN` and `TRACK_PASSWORD` as described below.
+
 ## Connect accounts
 
 Copy `.env.example` to `.env`, fill in only the services you want, then restart the server and open **Connections**. Keep these credentials out of chat, shared folders and version control.

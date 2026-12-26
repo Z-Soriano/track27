@@ -1,34 +1,37 @@
-import {createHash,randomBytes,randomUUID} from 'node:crypto'
-import {totals} from './public/core.js'
-
-// Both secrets are random. Never persist either credential or expose it in the owner list.
-const digest=(token,code)=>createHash('sha256').update(token+'.'+code).digest('hex')
+import {randomBytes,timingSafeEqual} from 'node:crypto'
+import {dailyHistory,totals} from './public/core.js'
 
 export class Sharing {
   constructor(store) {
     this.store=store
     this.db=store.db
-    this.db.exec('CREATE TABLE IF NOT EXISTS shares(id TEXT PRIMARY KEY, name TEXT, digest TEXT UNIQUE)')
+    this.db.exec('CREATE TABLE IF NOT EXISTS progress_link(id INTEGER PRIMARY KEY CHECK(id=1), token TEXT NOT NULL)')
   }
-  list() {
-    return this.db.prepare('SELECT id,name FROM shares ORDER BY rowid DESC').all()
+  token() {
+    return this.db.prepare('SELECT token FROM progress_link WHERE id=1').get()?.token
   }
-  create(name) {
-    if(typeof name!=='string' || !name.trim() || name.trim().length>50) throw Error('Enter a recipient name up to 50 characters.')
-    const token=randomBytes(32).toString('base64url')
-    const code=randomBytes(16).toString('base64url')
-    const id=randomUUID()
-    this.db.prepare('INSERT INTO shares(id,name,digest) VALUES(?,?,?)').run(id,name.trim(),digest(token,code))
-    return {id,token,code}
+  create() {
+    // Keep one reusable link so copying again does not break previously shared links.
+    this.db.prepare('INSERT OR IGNORE INTO progress_link VALUES(1,?)').run(randomBytes(32).toString('base64url'))
+    return this.token()
   }
-  revoke(id) {
-    this.db.prepare('DELETE FROM shares WHERE id=?').run(id)
+  revoke() {
+    this.db.prepare('DELETE FROM progress_link WHERE id=1').run()
   }
-  read({token,code}) {
-    if(typeof token!=='string' || typeof code!=='string' || token.length!==43 || code.length!==22) return null
-    if(!this.db.prepare('SELECT 1 FROM shares WHERE digest=?').get(digest(token,code))) return null
-    const {week,demo,goals,entries}=this.store.view()
+  read({token}) {
+    if(typeof token!=='string' || !/^[A-Za-z0-9_-]{43}$/.test(token))return null
+    const expected=this.token()
+    if(!expected || !timingSafeEqual(Buffer.from(token),Buffer.from(expected)))return null
+
+    const state=this.store.view()
+    const {week,today,demo,goals,entries,history}=state
     const {percent,met,results}=totals(goals,entries)
-    return {week,demo,percent,met,goals:results.map(({name,unit,target,value,ratio})=>({name,unit,target,value,ratio}))}
+    const todayTotals=totals(goals,entries.filter(entry=>entry.day===today)).results
+    return {
+      week,today,demo,percent,met,history,daily:dailyHistory(state),
+      goals:results.map(({name,type,unit,target,value,ratio},index)=>({
+        name,type,unit,target,value,ratio,todayValue:todayTotals[index].value
+      }))
+    }
   }
 }
